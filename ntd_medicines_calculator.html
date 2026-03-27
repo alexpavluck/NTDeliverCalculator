@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NTD Medicines Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-info: #E6F1FB;
+    --bg-warn: #FAEEDA;
+    --bg-danger: #FCEBEB;
+    --bg-ok: #E1F5EE;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9a9a96;
+    --text-info: #185FA5;
+    --text-warn: #854F0B;
+    --text-danger: #A32D2D;
+    --text-ok: #0F6E56;
+    --border: rgba(0,0,0,0.12);
+    --border-med: rgba(0,0,0,0.22);
+    --accent: #1D9E75;
+    --accent-bg: #E1F5EE;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'SF Mono', 'Fira Mono', 'Consolas', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #2a2a27;
+      --bg-info: #0c2b45;
+      --bg-warn: #3a2200;
+      --bg-danger: #3a1010;
+      --bg-ok: #0a2d22;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6b6b67;
+      --text-info: #85B7EB;
+      --text-warn: #FAC775;
+      --text-danger: #F09595;
+      --text-ok: #5DCAA5;
+      --border: rgba(255,255,255,0.1);
+      --border-med: rgba(255,255,255,0.2);
+      --accent: #1D9E75;
+      --accent-bg: #0a2d22;
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    line-height: 1.5;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 2rem;
+  }
+  header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+  header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .drug-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 2rem;
+  }
+  .drug-btn {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    background: var(--bg-primary);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .15s, background .15s;
+  }
+  .drug-btn:hover { border-color: var(--border-med); background: var(--bg-secondary); }
+  .drug-btn.active { border: 1.5px solid var(--accent); background: var(--accent-bg); }
+  .drug-btn .dname { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.3; }
+  .drug-btn .ddis { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+  .drug-btn .ddose { font-size: 11px; color: var(--text-ok); margin-top: 2px; }
+
+  .card {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 480px) { .input-grid { grid-template-columns: 1fr; } }
+  .input-group { display: flex; flex-direction: column; gap: 5px; }
+  .input-group label { font-size: 13px; color: var(--text-secondary); }
+  .input-group input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: var(--font);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input-group input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(29,158,117,.15);
+  }
+  .input-group .hint { font-size: 11px; color: var(--text-tertiary); }
+
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 1.5rem 0; }
+
+  .alert {
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 10px;
+    border: 0.5px solid;
+    line-height: 1.5;
+  }
+  .alert.warn  { background: var(--bg-warn);   color: var(--text-warn);   border-color: #EF9F27; }
+  .alert.danger{ background: var(--bg-danger); color: var(--text-danger); border-color: #E24B4A; }
+  .alert.ok    { background: var(--bg-ok);     color: var(--text-ok);     border-color: #1D9E75; }
+  .alert.info  { background: var(--bg-info);   color: var(--text-info);   border-color: #378ADD; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 480px) { .metrics { grid-template-columns: 1fr; } }
+  .metric-card {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    text-align: center;
+  }
+  .metric-card .mv { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .metric-card .ml { font-size: 12px; color: var(--text-secondary); }
+  .metric-card.warn .mv  { color: var(--text-warn); }
+  .metric-card.ok .mv    { color: var(--text-ok); }
+  .metric-card.info .mv  { color: var(--text-info); }
+  .metric-card.danger .mv{ color: var(--text-danger); }
+
+  .calc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .calc-row:last-child { border-bottom: none; }
+  .calc-row .rl { font-size: 13px; color: var(--text-secondary); }
+  .calc-row .rv { font-size: 14px; font-weight: 500; color: var(--text-primary); font-family: var(--font-mono); }
+  .calc-row .rv.neg { color: var(--text-danger); }
+  .calc-row .rv.main { font-size: 20px; color: var(--text-ok); }
+  .calc-row.total-row { padding-top: 12px; margin-top: 4px; }
+  .calc-row.total-row .rl { font-weight: 500; color: var(--text-primary); }
+
+  .drug-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: -.5rem;
+    margin-bottom: 1.5rem;
+    padding: 0 2px;
+  }
+  .drug-meta strong { font-weight: 500; color: var(--text-primary); }
+
+  .no-drug {
+    text-align: center;
+    padding: 2.5rem;
+    color: var(--text-secondary);
+    font-size: 14px;
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 1.5rem;
+  }
+
+  footer {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-align: center;
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 0.5px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>NTD Medicines Calculator</h1>
+    <p>Estimate procurement needs and latest receipt dates for MDA campaigns</p>
+  </header>
+
+  <p class="section-label">Select medicine</p>
+  <div class="drug-grid" id="drug-grid"></div>
+
+  <div id="calculator" style="display:none">
+    <div class="card">
+      <p class="card-title">Inputs</p>
+      <div class="input-grid">
+        <div class="input-group">
+          <label>Target population</label>
+          <input type="number" id="pop" value="50000" min="1" step="1000">
+          <span class="hint">Total eligible individuals</span>
+        </div>
+        <div class="input-group">
+          <label>Expected coverage rate (%)</label>
+          <input type="number" id="coverage" value="85" min="1" max="100" step="1">
+          <span class="hint">Typically 85% for MDA</span>
+        </div>
+        <div class="input-group">
+          <label>Doses per person</label>
+          <input type="number" id="doses" value="1" min="0.5" step="0.5">
+          <span class="hint" id="doses-hint">Tablets / units per treatment</span>
+        </div>
+        <div class="input-group">
+          <label>Buffer / wastage (%)</label>
+          <input type="number" id="buffer" value="10" min="0" max="50" step="1">
+          <span class="hint">Recommended: 10–15%</span>
+        </div>
+        <div class="input-group">
+          <label>Stock on hand</label>
+          <input type="number" id="stock" value="0" min="0" step="1000">
+          <span class="hint">Existing usable inventory</span>
+        </div>
+        <div class="input-group">
+          <label>MDA date</label>
+          <input type="date" id="mda-date">
+          <span class="hint">Planned distribution start</span>
+        </div>
+        <div class="input-group">
+          <label>Lead time (days)</label>
+          <input type="number" id="lead" value="21" min="1" step="1">
+          <span class="hint">Days needed after receipt to prepare</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="alerts"></div>
+    <div id="results-section"></div>
+  </div>
+
+  <div id="no-drug" class="no-drug">Select a medicine above to begin</div>
+
+  <footer>NTDeliver &mdash; NTD Supply Chain Forum &nbsp;|&nbsp; Data based on WHO/partner MDA programme standards</footer>
+</div>
+
+<script>
+const DRUGS = [
+  {id:'alb-lf',  name:'Albendazole 400mg',       disease:'Lymphatic filariasis',          donor:'GSK',               doses:1,   shelf:4,   pop:'All persons >2 yrs'},
+  {id:'alb-sth', name:'Albendazole 400mg',       disease:'Soil-transmitted helminths',    donor:'GSK / Generic',     doses:1,   shelf:4,   pop:'SAC, PSAC, WRA'},
+  {id:'dec',     name:'DEC',                     disease:'Lymphatic filariasis',          donor:'Eisai',             doses:1.5, shelf:4,   pop:'All persons >2 yrs'},
+  {id:'iver-lf', name:'Ivermectin (Mectizan)',   disease:'Lymphatic filariasis',          donor:'Merck & Co.',       doses:2.5, shelf:2.5, pop:'All persons ≥5 yrs, ≥15kg'},
+  {id:'iver-on', name:'Ivermectin (Mectizan)',   disease:'Onchocerciasis',               donor:'Merck (MDP)',       doses:2.5, shelf:2.5, pop:'All persons ≥5 yrs, ≥15kg'},
+  {id:'meb',     name:'Mebendazole 500mg',       disease:'Soil-transmitted helminths',    donor:'Johnson & Johnson', doses:1,   shelf:4,   pop:'SAC, PSAC, WRA'},
+  {id:'pzq',     name:'Praziquantel 600mg',      disease:'Schistosomiasis',              donor:'Merck KGaA / WHO',  doses:4,   shelf:4,   pop:'SAC; high-risk adults'},
+  {id:'azith',   name:'Azithromycin (Zithromax)',disease:'Trachoma',                     donor:'Pfizer / ITI',      doses:2,   shelf:2,   pop:'All persons ≥6 months'},
+  {id:'teo',     name:'Tetracycline Eye Oint.',  disease:'Trachoma',                     donor:'Generic',           doses:1,   shelf:2.5, pop:'Children <6 mo or contraindication'},
+];
+
+let selectedDrug = null;
+const today = new Date();
+
+function fmt(n){ return Math.round(n).toLocaleString(); }
+function fmtDate(d){
+  if(!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+}
+
+const grid = document.getElementById('drug-grid');
+DRUGS.forEach(d => {
+  const b = document.createElement('button');
+  b.className = 'drug-btn';
+  b.dataset.id = d.id;
+  b.innerHTML = `<div class="dname">${d.name}</div><div class="ddis">${d.disease}</div><div class="ddose">${d.doses} dose${d.doses!==1?'s':''}/person</div>`;
+  b.onclick = () => selectDrug(d);
+  grid.appendChild(b);
+});
+
+function selectDrug(d){
+  selectedDrug = d;
+  document.querySelectorAll('.drug-btn').forEach(b => b.classList.toggle('active', b.dataset.id === d.id));
+  document.getElementById('calculator').style.display = 'block';
+  document.getElementById('no-drug').style.display = 'none';
+  document.getElementById('doses').value = d.doses;
+  document.getElementById('doses-hint').textContent = `Default: ${d.doses} for ${d.name}`;
+  calc();
+}
+
+function getVal(id){ return parseFloat(document.getElementById(id).value) || 0; }
+
+function calc(){
+  if(!selectedDrug) return;
+  const pop      = getVal('pop');
+  const cov      = getVal('coverage') / 100;
+  const doses    = getVal('doses');
+  const buf      = getVal('buffer') / 100;
+  const stock    = getVal('stock');
+  const lead     = getVal('lead');
+  const mdaStr   = document.getElementById('mda-date').value;
+
+  const gross    = Math.round(pop * cov * doses);
+  const net      = Math.max(0, gross - stock);
+  const bufAmt   = Math.round(net * buf);
+  const total    = net + bufAmt;
+  const surplus  = stock - gross;
+
+  let latestReceipt = null, daysToMda = null, daysFromToday = null;
+  if(mdaStr){
+    const mda = new Date(mdaStr);
+    const lr  = new Date(mda);
+    lr.setDate(lr.getDate() - lead);
+    latestReceipt = lr;
+    daysToMda     = Math.round((mda - today) / 86400000);
+    daysFromToday = Math.round((lr  - today) / 86400000);
+  }
+
+  const shelfDays = Math.round(selectedDrug.shelf * 365);
+
+  // Alerts
+  let alertsHTML = '';
+  if(latestReceipt && daysFromToday < 0)
+    alertsHTML += `<div class="alert danger">Latest receipt date has passed — stock must already be in-country for a lead time of ${lead} days.</div>`;
+  else if(latestReceipt && daysFromToday < 14)
+    alertsHTML += `<div class="alert danger">Latest receipt date is in ${daysFromToday} day${daysFromToday!==1?'s':''} — procurement is critically urgent.</div>`;
+  else if(latestReceipt && daysFromToday < 60)
+    alertsHTML += `<div class="alert warn">Latest receipt date is in ${daysFromToday} days — procurement should begin immediately.</div>`;
+  if(surplus > 0)
+    alertsHTML += `<div class="alert ok">Existing stock covers requirements. Surplus of ${fmt(surplus)} units — verify expiry dates before MDA.</div>`;
+  if(daysToMda !== null && daysToMda > shelfDays)
+    alertsHTML += `<div class="alert info">MDA is more than ${selectedDrug.shelf} year${selectedDrug.shelf!==1?'s':''} away — procure closer to the MDA date to avoid shelf-life risk.</div>`;
+
+  // Metric cards
+  const mc1class = (total > 0 && surplus <= 0) ? 'ok' : 'info';
+  const mc2class = latestReceipt ? (daysFromToday < 0 ? 'danger' : daysFromToday < 30 ? 'warn' : 'ok') : 'info';
+  const mc3class = daysToMda !== null ? (daysToMda > 60 ? 'ok' : 'warn') : 'info';
+
+  const metricsHTML = `<div class="metrics">
+    <div class="metric-card ${mc1class}">
+      <div class="mv">${fmt(surplus > 0 ? 0 : total)}</div>
+      <div class="ml">Units to procure</div>
+    </div>
+    <div class="metric-card ${mc2class}">
+      <div class="mv">${latestReceipt ? fmtDate(latestReceipt) : '—'}</div>
+      <div class="ml">Latest receipt date</div>
+    </div>
+    <div class="metric-card ${mc3class}">
+      <div class="mv">${daysToMda !== null ? daysToMda + 'd' : '—'}</div>
+      <div class="ml">Days until MDA</div>
+    </div>
+  </div>`;
+
+  const resultsHTML = `<div class="card">
+    <p class="card-title">Calculation — ${selectedDrug.name}</p>
+    <div class="calc-row"><span class="rl">Target population</span><span class="rv">${fmt(pop)}</span></div>
+    <div class="calc-row"><span class="rl">× coverage rate (${Math.round(getVal('coverage'))}%)</span><span class="rv">${fmt(pop * cov)} persons</span></div>
+    <div class="calc-row"><span class="rl">× doses per person (${doses})</span><span class="rv">${fmt(gross)} units</span></div>
+    <div class="calc-row"><span class="rl">− stock on hand</span><span class="rv ${surplus >= 0 ? 'neg' : ''}">${fmt(stock)} units</span></div>
+    <div class="calc-row"><span class="rl">= net requirement</span><span class="rv">${fmt(net)} units</span></div>
+    <div class="calc-row"><span class="rl">+ buffer / wastage (${Math.round(getVal('buffer'))}%)</span><span class="rv">+ ${fmt(bufAmt)} units</span></div>
+    <div class="calc-row total-row"><span class="rl">Total to procure</span><span class="rv main">${fmt(surplus > 0 ? 0 : total)} units</span></div>
+  </div>`;
+
+  const metaHTML = `<p class="drug-meta">
+    Donor: <strong>${selectedDrug.donor}</strong> &nbsp;|&nbsp;
+    Target population: ${selectedDrug.pop} &nbsp;|&nbsp;
+    Shelf life: ${selectedDrug.shelf} yrs
+  </p>`;
+
+  document.getElementById('alerts').innerHTML = alertsHTML;
+  document.getElementById('results-section').innerHTML = metricsHTML + resultsHTML + metaHTML;
+}
+
+['pop','coverage','doses','buffer','stock','mda-date','lead'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calc);
+});
+
+// Default MDA date to 6 months from today
+const def = new Date();
+def.setMonth(def.getMonth() + 6);
+document.getElementById('mda-date').value = def.toISOString().split('T')[0];
+</script>
+</body>
+</html>
